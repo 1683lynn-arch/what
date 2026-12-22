@@ -81,7 +81,7 @@ mark{background:var(--ink);color:#fff;padding:1px 5px;border-radius:5px;font-wei
 #rank li{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
 #rank li>span:last-child{font-size:14px;color:var(--sub)}
 #rank .first{font-weight:700}
-#over .row{justify-content:center}#over .row>button{flex:1}
+#over .row{gap:8px}#over .row>button{flex:1 1 auto;padding:11px 12px}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:99px;z-index:9;width:max-content;max-width:90vw}
 @media(min-width:820px){#game{height:calc(100vh - 40px);margin:20px auto;border:13px solid #1b1b1c;border-radius:34px;overflow:hidden}}
 </style>
@@ -122,6 +122,7 @@ mark{background:var(--ink);color:#fff;padding:1px 5px;border-radius:5px;font-wei
         <label>라운드 수<select id="lRounds"><option value="1">1라운드</option><option value="2">2라운드</option><option value="3" selected>3라운드</option><option value="4">4라운드</option><option value="5">5라운드</option></select></label>
         <label>제한 시간<select id="oTime"><option value="30">30초</option><option value="60">60초</option><option value="90" selected>90초</option><option value="180">3분</option></select></label>
       </div>
+      <div class="row" style="margin-bottom:18px"><label style="margin:0">발언 순서<select id="oOrder"><option value="game">판마다 섞기</option><option value="round">라운드마다 섞기</option><option value="list">위 목록 순서대로</option></select></label><button id="mix" class="sub">지금 섞기</button></div>
       <label>우리끼리 단어 추가 (쉼표로 구분)<input id="oWords" maxlength="600" placeholder="예: 민수네 강아지, 3차 회식"></label>
       <button id="start" class="wide">시작하기</button>
       <p class="muted">방장이 창을 닫거나 새로고침하면 방이 사라져요.</p>
@@ -151,7 +152,7 @@ mark{background:var(--ink);color:#fff;padding:1px 5px;border-radius:5px;font-wei
     <div id="over" hidden>
       <h2 id="win"></h2>
       <ol id="rank"></ol>
-      <div class="row"><button id="save">대화 이미지 저장</button><button id="again" class="sub">대기실로</button></div>
+      <div class="row"><button id="save">대화 이미지 저장</button><button id="more" class="sub">한 판 더</button><button id="again" class="sub">대기실로</button></div>
     </div>
   </div>
 </main>
@@ -231,7 +232,7 @@ let peer, isHost=false, G=null, hostConn=null, view=null, room='', deadline=0, r
 function online(){ return G.players.filter(p=>p.on) }
 function push(){
   for(const p of G.players) if(p.on){
-    const v={type:'state',room,phase:G.phase,scene:G.scene,log:[...G.log],round:G.round,rounds:G.rounds,turn:G.turn,
+    const v={type:'state',room,fixed:$('oOrder').value==='list',phase:G.phase,scene:G.scene,log:[...G.log],round:G.round,rounds:G.rounds,turn:G.turn,
       remain:active()?Math.max(0,G.deadline-Date.now()):0,paused:active()&&online().length<2,
       me:p.id,hand:[...p.hand],done:p.done,ok:p.ok,no:p.no,players:G.players.map(q=>({id:q.id,name:q.name,n:q.hand.length,on:q.on,done:q.done,c:q.c,host:q.id===0}))};
     if(p.id===0) show(v); else if(p.conn&&p.conn.open) p.conn.send(v);
@@ -240,7 +241,7 @@ function push(){
 function active(){ return G.phase==='play'||G.phase==='discard' }
 function sys(t,rd){ G.log.push({s:1,t,rd}) }
 function draw(){ if(!G.deck.length){ const held=new Set(G.players.flatMap(p=>p.hand)); G.deck=shuffle(G.pool.filter(w=>!held.has(w))) } return G.deck.pop() }
-function setTurn(id){ G.turn=id; G.deadline=Date.now()+G.time*1000 }
+function setTurn(id){ G.turn=G.last=id; G.deadline=Date.now()+G.time*1000 }
 // 이번 라운드에 아직 말하지 않은 다음 사람. 없으면 라운드 종료
 function next(){
   const L=G.players, i=L.findIndex(p=>p.id===G.turn);
@@ -249,6 +250,8 @@ function next(){
 }
 function startRound(n){
   G.round=n; G.phase='play'; G.players.forEach(p=>p.done=false);
+  // 라운드마다 섞을 때, 방금 말한 사람이 연달아 말하지 않게 한다
+  if(n>1&&G.order==='round') do G.players=shuffle(G.players); while(online().length>1&&online()[0].id===G.last);
   sys(`${n}라운드 · 카드 ${n}장`,1); setTurn((G.players.find(p=>p.on)||G.players[0]).id);
 }
 function endRound(){
@@ -273,7 +276,8 @@ function begin(){
   G.scene=shuffle(PLACES.filter(x=>x!==G.scene))[0];
   G.log=[]; G.mid=0; G.rounds=+$('lRounds').value;
   const n=G.players.length;
-  G.players=shuffle(G.players);
+  G.order=$('oOrder').value; G.last=null;
+  if(G.order!=='list') G.players=shuffle(G.players);
   // 추가한 단어가 반드시 나오도록 먼저 나눠 준다
   const cards=shuffle([...shuffle(extra.filter((w,i)=>extra.indexOf(w)===i)),...G.deck.filter(w=>!extra.includes(w))].slice(0,n*6));
   G.deck=G.deck.filter(w=>!cards.includes(w));
@@ -401,14 +405,14 @@ function show(v){
   const old=view; view=v; deadline=Date.now()+v.remain;
   if(v.phase==='lobby'){
     screen('lobby'); $('lcode').textContent=v.room; $('cnt').textContent=`모인 사람 ${v.players.length}/${MAX}`;
-    $('people').replaceChildren(...v.players.map(p=>{ const li=el('li','',p.name+(p.host?' (방장)':'')+(p.id===v.me?' (나)':'')); li.prepend(icon(p.c)); return li }));
+    $('people').replaceChildren(...v.players.map(p=>{ const li=el('li','',(v.fixed?v.players.indexOf(p)+1+'. ':'')+p.name+(p.host?' (방장)':'')+(p.id===v.me?' (나)':'')); li.prepend(icon(p.c)); return li }));
     $('opts').hidden=!isHost; $('wait').hidden=isHost; $('start').disabled=v.players.length<2; return;
   }
   screen('game'); $('sit').textContent=v.scene; $('rd').textContent=`${v.round}/${v.rounds} 라운드`;
   $('seats').replaceChildren(...v.players.map(p=>{ const s=el('div','seat'+(p.id===v.turn&&v.phase==='play'?' on':'')+(p.on?'':' off'),p.name+(p.id===v.me?' (나)':'')); s.append(el('small','',`${v.phase==='over'?p.n+'장':p.done?'완료':v.phase==='discard'?'고르는 중':p.n+'장'}`)); return s }));
   const on=$('seats').querySelector('.on'); if(on) $('seats').scrollLeft=on.offsetLeft-$('seats').offsetLeft-60;
   // 바뀐 줄만 다시 그린다 (반응을 누르는 도중 화면이 튀지 않게)
-  const box=$('log'), fresh=!old||old.phase==='lobby', near=box.scrollHeight-box.scrollTop-box.clientHeight<160, n0=fresh?0:box.children.length;
+  const box=$('log'), fresh=!old||old.phase==='lobby'||(old.phase==='over'&&v.phase==='play'), near=box.scrollHeight-box.scrollTop-box.clientHeight<160, n0=fresh?0:box.children.length;
   if(fresh) box.replaceChildren();
   v.log.forEach((m,i)=>{ const j=JSON.stringify(m)+v.me+v.ok+v.no, c=box.children[i]; if(c&&c.j===j) return; const e=line(m,v); e.j=j; c?c.replaceWith(e):box.append(e) });
   while(box.children.length>v.log.length) box.lastChild.remove();
@@ -417,7 +421,7 @@ function show(v){
   const over=v.phase==='over'; $('play').hidden=over; $('over').hidden=!over;
   if(over){ const L=ranking(v), any=L.some(p=>p.ok||p.no), top=L.filter(p=>p.rank===1).map(p=>p.name);
     $('win').textContent=any?`가장 납득되는 사람, ${top.join(', ')}`:'대화 끝! 대사에 반응하면 순위가 정해져요';
-    $('rank').replaceChildren(...L.map(p=>{ const li=el('li',any&&p.rank===1?'first':''); li.append(el('span','',any?p.rank+'위':'-'),el('span','',p.name),el('span','',pts(p))); return li })); $('again').hidden=!isHost; $('clock').textContent=''; $('say').value='' }
+    $('rank').replaceChildren(...L.map(p=>{ const li=el('li',any&&p.rank===1?'first':''); li.append(el('span','',any?p.rank+'위':'-'),el('span','',p.name),el('span','',pts(p))); return li })); $('again').hidden=$('more').hidden=!isHost; $('clock').textContent=''; $('say').value='' }
   else { if(!old||old.phase!==v.phase||old.round!==v.round) pick=null; $('say').hidden=v.phase==='discard'; const mine=v.turn===v.me; if(mine&&(!old||old.turn!==v.turn||old.phase!=='play')){ if(navigator.vibrate) navigator.vibrate(80); $('say').focus({preventScroll:true}) }
     hand(); tick() }
 }
@@ -479,8 +483,10 @@ $('make').onclick=()=>{ if(ready()) host() };
 $('join').onclick=()=>{ room=$('code').value.trim().toUpperCase(); if(room.length!==5) return toast('방 코드 5글자를 입력해 주세요.'); if(ready()){ leaving=false; retries=0; join() } };
 $('code').onkeydown=e=>{ if(e.key==='Enter') $('join').click() };
 $('invite').onclick=async()=>{ const u=location.href.split('#')[0]+'#'+view.room; try{ await navigator.clipboard.writeText(u); $('invite').textContent='복사했어요'; setTimeout(()=>$('invite').textContent='초대 링크 복사',1500) }catch{ prompt('이 링크를 복사하세요',u) } };
-$('start').onclick=begin;
-$('again').onclick=()=>{ G.phase='lobby'; G.players=online().sort((a,b)=>a.id-b.id); G.players.forEach(p=>{p.hand=[];p.done=false}); push() };
+$('start').onclick=$('more').onclick=begin;
+$('oOrder').onchange=push;
+$('mix').onclick=()=>{ const o=G.players.map(p=>p.id).join(); if(G.players.length>1) do G.players=shuffle(G.players); while(G.players.map(p=>p.id).join()===o); $('oOrder').value='list'; push() };
+$('again').onclick=()=>{ G.phase='lobby'; G.players=online(); G.players.forEach(p=>{p.hand=[];p.done=false}); push() };
 $('save').onclick=saveImage; $('send').onclick=submit; $('say').oninput=hand;
 $('oRounds').onchange=()=>$('lRounds').value=$('oRounds').value;
 $('say').onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); submit() } };
