@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>방금 뭐라고 했어?</title>
+<meta name="description" content="뜬금없는 단어 카드를 대사에 녹여 대화를 이어가는 2~7인 게임">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#dfe5f1;--panel:#fff;--ink:#1b1d33;--sub:#5a5f7c;--line:#c5cde0;--card:#ffd43b;--hot:#d92f45;--main:#3440b5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,.d{font-family:'Do Hyeon',sans-serif;font-weight:400;line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:10px;padding:11px 18px;background:var(--main);color:#fff;font-weight:700;cursor:pointer}
+button.sub{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input,select,textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:14px}
+label>*{margin-top:5px;font-weight:400;font-size:16px}
+.page{max-width:460px;margin:0 auto;padding:44px 20px}
+.page h1{font-size:50px;margin-bottom:12px}
+.panel{background:var(--panel);border-radius:16px;padding:20px;margin-top:20px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}.row>button{flex:none}
+.wide{width:100%}
+.muted{color:var(--sub);font-size:14px;margin:8px 0}
+.code{font-size:54px;letter-spacing:.12em;color:var(--main)}
+.people{list-style:none;padding:0;margin:12px 0}
+.people li{padding:8px 0;border-bottom:1px solid var(--line)}
+#game{height:100vh;height:100dvh;max-width:760px;margin:0 auto;display:flex;flex-direction:column;background:#eef1f8}
+#top{background:var(--ink);color:#fff;padding:12px 16px}
+#top .line{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+#sit{font-size:22px}
+#clock{font-size:26px;color:var(--card);font-variant-numeric:tabular-nums}
+#clock.low{color:#ff8b98}
+#seats{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+.seat{flex:none;padding:5px 10px;border-radius:8px;background:#34375a;font-size:13px;line-height:1.35}
+.seat small{display:block;color:#c9cde6;font-size:12px}
+.seat.on{background:var(--card);color:var(--ink)}.seat.on small{color:#4d4520}
+.seat.off{opacity:.45}
+#log{flex:1;min-height:0;overflow-y:auto;padding:16px}
+.msg{max-width:82%;margin:0 0 14px}
+.msg.me{margin-left:auto;text-align:right}
+.who{font-size:13px;font-weight:700}
+.bub{display:inline-block;text-align:left;background:#fff;border-radius:4px 14px 14px 14px;padding:9px 13px;white-space:pre-wrap}
+.me .bub{border-radius:14px 4px 14px 14px;background:#d3dbff}
+mark{background:var(--card);color:inherit;padding:0 3px;border-radius:3px;font-weight:700}
+.sys{text-align:center;color:var(--sub);font-size:14px;margin:0 0 14px}
+#dock{background:#fff;border-top:1px solid var(--line);padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+#hand{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+#hand button{background:var(--card);color:var(--ink);padding:7px 13px;border-radius:7px;font-family:'Do Hyeon';font-weight:400;font-size:18px}
+#hand button.in{background:var(--ink);color:var(--card)}
+#say{resize:none;height:50px}
+#tip{margin:6px 0 0;min-height:21px;font-size:13px;color:var(--sub)}
+#over h2{font-size:26px;margin-bottom:10px}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--hot);color:#fff;padding:10px 16px;border-radius:10px;z-index:9;width:max-content;max-width:90vw}
+</style>
+</head>
+<body>
+<div id="toast" role="alert" hidden></div>
+
+<main id="home" class="page">
+  <h1>방금<br>뭐라고 했어?</h1>
+  <p>받은 단어 카드를 대사에 슬쩍 녹이세요. 아무렇지 않은 척, 끝까지 진지하게.</p>
+  <div class="panel">
+    <label>닉네임<input id="nick" maxlength="10" autocomplete="off"></label>
+    <button id="make" class="wide">방 만들기</button>
+    <p class="muted">초대받았다면 방 코드를 입력하세요.</p>
+    <div class="row"><input id="code" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" autocapitalize="characters"><button id="join" class="sub">들어가기</button></div>
+  </div>
+</main>
+
+<main id="lobby" class="page" hidden>
+  <p class="muted">방 코드</p>
+  <div id="lcode" class="d code"></div>
+  <button id="invite" class="sub">초대 링크 복사</button>
+  <div class="panel">
+    <h2 id="cnt"></h2>
+    <ul id="people" class="people"></ul>
+    <div id="opts">
+      <div class="row">
+        <label>카드 수<select id="oCards"><option>3</option><option selected>5</option><option>7</option></select></label>
+        <label>제한 시간<select id="oTime"><option value="30">30초</option><option value="60" selected>60초</option><option value="90">90초</option><option value="180">3분</option></select></label>
+      </div>
+      <label>상황<select id="oScene"></select></label>
+      <label>우리끼리 단어 추가 (쉼표로 구분)<input id="oWords" maxlength="600" placeholder="예: 민수네 강아지, 3차 노래방"></label>
+      <button id="start" class="wide">시작하기</button>
+      <p class="muted">방장이 창을 닫거나 새로고침하면 방이 사라져요.</p>
+    </div>
+    <p id="wait" class="muted">방장이 시작하기를 기다리는 중이에요.</p>
+  </div>
+  <div class="panel"><h2>규칙</h2><p style="margin-bottom:0">차례가 오면 역할에 맞는 대사를 쓰되, 손에 든 카드를 1~2장 넣어야 해요. 시간이 다 되면 벌칙 카드를 한 장 받아요. 카드를 가장 먼저 다 쓰면 승리!</p></div>
+</main>
+
+<main id="game" hidden>
+  <header id="top">
+    <div class="line"><div id="sit" class="d"></div><div id="clock" class="d"></div></div>
+    <div id="seats"></div>
+  </header>
+  <div id="log" aria-live="polite"></div>
+  <div id="dock">
+    <div id="play">
+      <div id="hand"></div>
+      <div class="row"><textarea id="say" maxlength="200" aria-label="대사"></textarea><button id="send">말하기</button></div>
+      <p id="tip"></p>
+    </div>
+    <div id="over" hidden>
+      <h2 id="win"></h2>
+      <div class="row"><button id="save">대화 이미지 저장</button><button id="again" class="sub">대기실로</button></div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+/* ===== 여기만 고치면 단어와 상황을 바꿀 수 있어요 ===== */
+const WORDS = `유전자 검사증,내시경,가습기,외삼촌,중고거래,김장 봉투,무좀 양말,공인인증서,전기장판,등기부등본,반건조 오징어,족구,할머니 틀니,주차 딱지,쌍꺼풀 테이프,민방위 훈련,번데기 통조림,줄자,탈모 샴푸,마을버스,효자손,구몬 선생님,녹용,삼각김밥,비상구,치질 방석,고무장갑,돌잔치,이혼 서류,보이스피싱,참기름,뚫어뻥,경운기,혈액형,층간소음,예비군 전투화,청국장,헬스장 환불,장염,때수건,비둘기,로또 4등,전세 사기,노래방 탬버린,미역국,할부 36개월,교장 선생님,사촌 동생,분리수거,정수기 필터,닭가슴살,콧구멍,금니,대리운전,족보,순대 간,방독면,트로트,수맥,부적,생일 케이크,가발,출생의 비밀,게장,코털 가위,은행 번호표,자동차 극장,고라니,수면 마취,찜질방 계란,와이파이 비밀번호,벌초,단체 티셔츠,건조기,통아저씨,맷돌,관리사무소,뽁뽁이,각서,비데,소화기,다단계,곰팡이,물티슈,스님,태권도 품띠,쌀 20kg,엑셀 함수,요실금,홈쇼핑,잠수함,붕어빵,호적,칫솔,비빔면,주민센터,틀린 맞춤법,오리배,건강검진,새마을 모자,파리채,두더지 잡기,단무지,인감도장,캠핑 의자,전 여자친구,전 남자친구,나프탈렌,수세미,대머리 독수리,무전기,꽈배기,소개팅 앱,장롱면허,우체국 택배,한약,지압 슬리퍼,선인장,축의금 봉투,무인 빨래방,호두과자,스팸 전화,떡메,벽돌`.split(',');
+const SCENES = [
+ ['3년 사귄 연인에게 프러포즈하는 중',['프러포즈하는 사람','받는 연인','섭외된 바이올리니스트','옆 테이블 손님']],
+ ['친구 노트북에 물을 쏟고 사과하는 중',['물을 쏟은 사람','노트북 주인','목격자','수리 기사']],
+ ['회사 최종 면접',['지원자','면접관','까다로운 부장','옆자리 지원자']],
+ ['사귀는 사람을 부모님께 소개하는 날',['긴장한 예비 사위','아버지','어머니','소개하는 딸']],
+ ['헤어지자고 말하는 카페',['이별을 통보하는 사람','통보받는 사람','카페 사장','우연히 온 친구']],
+ ['회사에 지각해서 해명하는 중',['지각한 사원','팀장','고자질하는 동료','본부장']],
+ ['무인도에 표류한 첫날밤',['자칭 생존 전문가','겁먹은 승객','비행기 기장','원래 살던 사람']],
+ ['은행을 털기 직전 마지막 작전 회의',['두목','신입 도둑','운전 담당','위장 잠입한 경찰']],
+ ['층간소음으로 윗집을 찾아온 밤',['아랫집 주민','윗집 주민','경비원','옆집 주민']],
+ ['병원에서 검사 결과를 듣는 중',['의사','환자','보호자','간호사']],
+ ['결혼식에서 "이 결혼 반대합니다!"',['반대하는 사람','신랑','신부','주례']],
+ ['유산 상속 유언장을 여는 날',['변호사','첫째','막내','처음 보는 상속인']],
+ ['외계인과의 첫 만남',['인류 대표','외계인','통역사','대통령']],
+ ['10년 만에 만난 첫사랑',['아직 못 잊은 사람','첫사랑','첫사랑의 배우자','동창회장']],
+ ['냉장고 속 케이크를 먹은 범인 찾기',['탐정','케이크 주인','유력한 용의자','수상한 룸메이트']],
+ ['왕에게 급보를 전하는 조선 궁궐',['왕','신하','중전','적국의 사신']]
+];
+const EXTRAS = ['길 잃은 배달 기사','갑자기 나타난 전 애인','몰래 듣던 이웃','생방송 중인 리포터','자칭 점쟁이','잃어버린 쌍둥이','지나가던 헬스 트레이너'];
+/* ===================================================== */
+const PEER_OPTS = {};
+const MAX = 7, PRE = 'banggeum-game-', COL = ['#3440b5','#c22a45','#14714f','#9a4d00','#7b2fa8','#0b6a86','#6b4a3a'];
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]} return a };
+const flat = s => s.replace(/\s/g,'').toLowerCase();
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2);
+let token; try{ token=sessionStorage.t||(sessionStorage.t=uid()) }catch{ token=uid() }
+try{ $('nick').value=localStorage.nick||'' }catch{}
+
+function toast(t){ $('toast').textContent=t; $('toast').hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>$('toast').hidden=true,3500) }
+function usedIn(text,hand){ const f=flat(text); return hand.filter(w=>f.includes(flat(w))).slice(0,2) }
+
+/* ---------- 방장(게임 진행) ---------- */
+let peer, isHost=false, G=null, hostConn=null, view=null, room='', deadline=0, retries=0, leaving=false;
+
+function online(){ return G.players.filter(p=>p.on) }
+function push(){
+  for(const p of G.players) if(p.on){
+    const v={type:'state',room,phase:G.phase,scene:G.scene,log:[...G.log],turn:G.turn,winner:G.winner,
+      remain:G.phase==='play'?Math.max(0,G.deadline-Date.now()):0,paused:G.phase==='play'&&online().length<2,
+      me:p.id,hand:p.hand,players:G.players.map(q=>({id:q.id,name:q.name,role:q.role,n:q.hand.length,on:q.on,c:q.c,host:q.id===0}))};
+    if(p.id===0) show(v); else if(p.conn&&p.conn.open) p.conn.send(v);
+  }
+}
+function sys(t){ G.log.push({s:1,t}) }
+function draw(){ if(!G.deck.length){ const held=new Set(G.players.flatMap(p=>p.hand)); G.deck=shuffle(G.pool.filter(w=>!held.has(w))) } return G.deck.pop() }
+function setTurn(id){ G.turn=id; G.deadline=Date.now()+G.time*1000 }
+function next(){
+  const L=G.players, i=L.findIndex(p=>p.id===G.turn);
+  for(let k=1;k<=L.length;k++){ const p=L[(i+k)%L.length]; if(p.on){ setTurn(p.id); return } }
+}
+function begin(){
+  if(online().length<2) return toast('두 명 이상 모여야 시작할 수 있어요.');
+  G.players=online();
+  const extra=$('oWords').value.split(',').map(s=>s.trim().slice(0,15)).filter(Boolean);
+  G.pool=[...new Set([...extra,...WORDS])];
+  G.deck=shuffle(G.pool); G.time=+$('oTime').value;
+  const s=SCENES[$('oScene').value===''?rnd(SCENES.length):+$('oScene').value];
+  G.scene=s[0]; G.log=[]; G.winner=null; G.phase='play';
+  const n=G.players.length, roles=[...s[1],...shuffle(EXTRAS)].slice(0,n);
+  G.players=shuffle(G.players);
+  // 추가한 단어가 반드시 나오도록 먼저 나눠 준다
+  const cards=shuffle([...shuffle(extra.filter((w,i)=>extra.indexOf(w)===i)),...G.deck.filter(w=>!extra.includes(w))].slice(0,n*+$('oCards').value));
+  G.deck=G.deck.filter(w=>!cards.includes(w));
+  G.players.forEach((p,i)=>{ p.role=roles[i]; p.hand=cards.splice(0,+$('oCards').value) });
+  setTurn(G.players[0].id);
+  sys(`상황: ${G.scene}`); push();
+}
+function speak(p,raw){
+  if(G.phase!=='play'||G.turn!==p.id||typeof raw!=='string') return;
+  const text=raw.trim().slice(0,200), used=usedIn(text,p.hand);
+  if(!used.length||flat(text).length<flat(used.join('')).length+4) return;
+  p.hand=p.hand.filter(w=>!used.includes(w));
+  G.log.push({id:p.id,name:p.name,role:p.role,c:p.c,t:text,used});
+  if(!p.hand.length){ G.phase='over'; G.winner=p.name; sys(`${p.name} 님이 카드를 모두 썼어요!`) } else next();
+  push();
+}
+function dropped(p){
+  if(!p.on) return; p.on=false; p.conn=null;
+  if(G.phase==='lobby') G.players=G.players.filter(q=>q!==p);
+  else if(G.phase==='play'){ sys(`${p.name} 님의 연결이 끊겼어요.`); if(G.turn===p.id) next() }
+  push();
+}
+function hello(conn,m){
+  const name=String(m.name||'').trim().slice(0,10)||'손님';
+  let p=G.players.find(q=>q.id!==0&&(q.token===m.token||(!q.on&&q.name===name)));
+  if(p){
+    const old=p.conn, was=p.on; p.conn=conn; p.on=true; p.token=m.token; if(old&&old!==conn) old.close();
+    if(!was&&G.phase==='play'){ sys(`${p.name} 님이 돌아왔어요.`); if(online().length===2) next() }
+  }else{
+    const no=G.phase!=='lobby'?'이미 게임이 진행 중이에요. 이번 판이 끝나면 들어와 주세요.':G.players.length>=MAX?'방이 가득 찼어요. 최대 7명이에요.':'';
+    if(no){ conn.send({type:'no',t:no}); setTimeout(()=>conn.close(),800); return }
+    let nm=name,k=2; while(G.players.some(q=>q.name===nm)) nm=name.slice(0,8)+k++;
+    const c=COL.findIndex((_,i)=>!G.players.some(q=>q.c===i));
+    p={id:++G.seq,name:nm,token:m.token,conn,on:true,hand:[],role:'',c}; G.players.push(p);
+  }
+  conn.player=p; push();
+}
+setInterval(()=>{
+  if(!isHost||!G) return;
+  const now=Date.now();
+  for(const p of G.players) if(p.conn&&p.on){ if(now-(p.conn.seen||now)>25000){ const c=p.conn; dropped(p); c.close() } else if(p.conn.open) p.conn.send({type:'ping'}) }
+  if(G.phase!=='play') return;
+  if(online().length<2){ G.deadline=now+G.time*1000; return }
+  if(now>=G.deadline){
+    const p=G.players.find(q=>q.id===G.turn);
+    if(p.hand.length<9){ p.hand.push(draw()); sys(`${p.name} 님, 말문이 막혀 카드 한 장 추가!`) } else sys(`${p.name} 님, 말문이 막혔어요.`);
+    next(); push();
+  }
+},1000);
+
+function host(){
+  room=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[rnd(23)]).join('');
+  busy(true); peer=new Peer(PRE+room,PEER_OPTS);
+  peer.on('open',()=>{ if(G) return; busy(false); isHost=true;
+    G={phase:'lobby',seq:0,players:[{id:0,name:nick(),on:true,hand:[],role:'',c:0}],log:[]}; push() });
+  peer.on('connection',conn=>{
+    conn.on('data',m=>{ if(!m||typeof m!=='object') return; conn.seen=Date.now();
+      if(m.type==='hello'&&!conn.player) hello(conn,m);
+      else if(m.type==='say'&&conn.player&&conn.player.conn===conn) speak(conn.player,m.t) });
+    conn.on('close',()=>{ const p=conn.player; if(p&&p.conn===conn) dropped(p) });
+  });
+  peer.on('disconnected',()=>setTimeout(()=>{ if(!peer.destroyed) peer.reconnect() },2000));
+  peer.on('error',e=>{ if(!isHost){ busy(false); peer.destroy(); toast(e.type==='unavailable-id'?'방 코드가 겹쳤어요. 다시 눌러 주세요.':'서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.') } });
+}
+
+/* ---------- 참가자 ---------- */
+function join(){
+  busy(true); if(peer) peer.destroy();
+  const pr=peer=new Peer(PEER_OPTS); let done=false;
+  const fail=t=>{ if(done||peer!==pr) return; done=true; clearTimeout(tm); pr.destroy();
+    if(view&&!leaving&&retries++<8){ toast('연결이 끊겨 다시 접속하는 중이에요.'); setTimeout(join,2500) }
+    else { busy(false); view=null; screen('home'); toast(t) } };
+  const tm=setTimeout(()=>fail('연결하지 못했어요. 다른 와이파이나 데이터로 시도해 보세요.'),15000);
+  pr.on('open',()=>{ const c=hostConn=pr.connect(PRE+room,{reliable:true});
+    let last=Date.now(); const watch=setInterval(()=>{ if(done) clearInterval(watch); else if(c.open&&Date.now()-last>25000) fail('방과 연결이 끊겼어요.') },3000);
+    c.on('open',()=>{ last=Date.now(); c.send({type:'hello',name:nick(),token}) });
+    c.on('data',m=>{ last=Date.now(); clearTimeout(tm);
+      if(m.type==='state'){ retries=0; busy(false); show(m) }
+      else if(m.type==='ping') c.send({type:'pong'});
+      else if(m.type==='no'){ leaving=true; fail(m.t) } });
+    c.on('close',()=>fail('방과 연결이 끊겼어요.'));
+  });
+  pr.on('error',e=>fail(e.type==='peer-unavailable'?'그 코드의 방이 없어요. 코드를 확인해 주세요.':'연결하지 못했어요. 잠시 후 다시 시도해 주세요.'));
+}
+
+/* ---------- 화면 ---------- */
+function nick(){ return $('nick').value.trim().slice(0,10) }
+function busy(b){ $('make').disabled=$('join').disabled=b; $('make').textContent=b?'연결 중…':'방 만들기' }
+function screen(s){ for(const x of ['home','lobby','game']) $(x).hidden=x!==s }
+function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e }
+// 공백을 무시하고 카드 단어의 위치를 찾는다
+function parts(text,used){
+  const hit=Array(text.length).fill(false), idx=[]; let f='';
+  [...text].reduce((pos,ch)=>{ if(!/\s/.test(ch)){ const l=ch.toLowerCase(); f+=l; for(let k=0;k<l.length;k++) idx.push(Math.min(pos+k,pos+ch.length-1)) } return pos+ch.length },0);
+  for(const w of used){ const q=flat(w), i=f.indexOf(q); if(i>=0) for(let k=idx[i];k<=idx[i+q.length-1];k++) hit[k]=true }
+  const out=[]; let pos=0;
+  for(const ch of text){ const h=hit[pos], l=out[out.length-1]; if(l&&l.h===h) l.t+=ch; else out.push({h,t:ch}); pos+=ch.length }
+  return out;
+}
+function show(v){
+  const old=view; view=v; deadline=Date.now()+v.remain;
+  if(v.phase==='lobby'){
+    screen('lobby'); $('lcode').textContent=v.room; $('cnt').textContent=`모인 사람 ${v.players.length}/${MAX}`;
+    $('people').replaceChildren(...v.players.map(p=>{ const li=el('li','',p.name+(p.host?' (방장)':'')+(p.id===v.me?' (나)':'')); li.style.color=COL[p.c]; return li }));
+    $('opts').hidden=!isHost; $('wait').hidden=isHost; $('start').disabled=v.players.length<2; return;
+  }
+  screen('game'); $('sit').textContent=v.scene;
+  $('seats').replaceChildren(...v.players.map(p=>{ const s=el('div','seat'+(p.id===v.turn&&v.phase==='play'?' on':'')+(p.on?'':' off'),p.name+(p.id===v.me?' (나)':'')); s.append(el('small','',`${p.role} · ${p.n}장`)); return s }));
+  const on=$('seats').querySelector('.on'); if(on) $('seats').scrollLeft=on.offsetLeft-$('seats').offsetLeft-60;
+  if(!old||old.phase==='lobby'||old.log.length!==v.log.length){
+    $('log').replaceChildren(...v.log.map(m=>{
+      if(m.s) return el('p','sys',m.t);
+      const d=el('div','msg'+(m.id===v.me?' me':'')), w=el('div','who',`${m.name} · ${m.role}`); w.style.color=COL[m.c];
+      const b=el('div','bub'); for(const x of parts(m.t,m.used)) b.append(x.h?el('mark','',x.t):x.t); d.append(w,b); return d }));
+    $('log').scrollTop=$('log').scrollHeight;
+  }
+  const over=v.phase==='over'; $('play').hidden=over; $('over').hidden=!over;
+  if(over){ $('win').textContent=`${v.winner} 님의 승리!`; $('again').hidden=!isHost; $('clock').textContent=''; $('say').value='' }
+  else { const mine=v.turn===v.me; if(mine&&(!old||old.turn!==v.turn||old.phase!=='play')){ if(navigator.vibrate) navigator.vibrate(80); $('say').focus({preventScroll:true}) }
+    hand(); tick() }
+}
+function hand(){
+  if(!view||view.phase!=='play') return;
+  const mine=view.turn===view.me, t=$('say').value, used=usedIn(t,view.hand), me=view.players.find(p=>p.id===view.me);
+  $('hand').replaceChildren(...view.hand.map(w=>{ const b=el('button',used.includes(w)?'in':'',w); b.type='button';
+    b.onclick=()=>{ const s=$('say'),a=s.selectionStart,z=s.selectionEnd; if(s.value.length+w.length<=200){ s.setRangeText(w,a,z,'end'); s.focus(); hand() } }; return b }));
+  const long=used.length&&flat(t).length>=flat(used.join('')).length+4;
+  $('send').disabled=!(mine&&long);
+  $('say').placeholder=mine?'내 차례! 대사를 입력하세요':'차례를 기다리며 미리 써 두세요';
+  $('tip').textContent=view.paused?'다른 사람이 돌아오기를 기다리고 있어요.':!mine?`내 역할은 ${me.role}. 지금은 ${view.players.find(p=>p.id===view.turn).name} 님 차례예요.`:!used.length?`내 역할은 ${me.role}. 카드를 1~2장 넣으세요.`:!long?'단어만 말하면 안 돼요. 대사로 이어 주세요.':`${used.join(', ')} 카드를 써요.`;
+}
+function tick(){ if(!view||view.phase!=='play') return; const s=Math.max(0,Math.ceil((deadline-Date.now())/1000)); $('clock').textContent=view.paused?'멈춤':s; $('clock').classList.toggle('low',s<=10) }
+setInterval(tick,300);
+
+function submit(){
+  if($('send').disabled) return; const t=$('say').value;
+  if(isHost){ $('say').value=''; speak(G.players.find(p=>p.id===0),t) }
+  else if(hostConn&&hostConn.open){ $('say').value=''; hostConn.send({type:'say',t}) }
+  else toast('다시 연결되면 보내 주세요.');
+  hand();
+}
+async function saveImage(){
+  try{ await document.fonts.ready }catch{}
+  const W=800,P=36,F="'Noto Sans KR',sans-serif",c=document.createElement('canvas');let x=c.getContext('2d');
+  const wrap=(items,max)=>{ const lines=[[]]; let w=0; for(const it of items) for(const ch of it.t){ const cw=ch==='\n'?0:x.measureText(ch).width; if(ch==='\n'||w+cw>max){ lines.push([]); w=0; if(ch==='\n') continue } lines[lines.length-1].push({ch,h:it.h,x:w,w:cw}); w+=cw } return lines };
+  const paint=on=>{ let y=P;
+    x.font="42px 'Do Hyeon',sans-serif"; for(const l of wrap([{t:view.scene}],W-P*2)){ if(on){ x.fillStyle='#1b1d33'; l.forEach(q=>x.fillText(q.ch,P+q.x,y+38)) } y+=50 } y+=20;
+    for(const m of view.log){
+      if(m.s){ if(m.t.startsWith('상황:')) continue; x.font='18px '+F; if(on){ x.fillStyle='#5a5f7c'; x.textAlign='center'; x.fillText(m.t,W/2,y+18); x.textAlign='left' } y+=42; continue }
+      const mine=m.id===view.me; x.font='24px '+F; const L=wrap(parts(m.t,m.used),540), bw=Math.max(...L.map(l=>l.length?l[l.length-1].x+l[l.length-1].w:0))+36, bx=mine?W-P-bw:P;
+      if(on){ x.font='bold 18px '+F; x.fillStyle=COL[m.c]; const n=`${m.name} · ${m.role}`; x.fillText(n,mine?W-P-x.measureText(n).width:P,y+18);
+        x.fillStyle=mine?'#d3dbff':'#fff'; x.beginPath(); if(x.roundRect) x.roundRect(bx,y+28,bw,L.length*36+22,14); else x.rect(bx,y+28,bw,L.length*36+22); x.fill(); x.font='24px '+F;
+        L.forEach((l,i)=>l.forEach(q=>{ const cy=y+39+i*36; if(q.h){ x.fillStyle='#ffd43b'; x.fillRect(bx+18+q.x-.5,cy+2,q.w+1,32) } }));
+        L.forEach((l,i)=>l.forEach(q=>{ x.fillStyle='#1b1d33'; x.fillText(q.ch,bx+18+q.x,y+39+i*36+27) })) }
+      y+=28+L.length*36+22+22 }
+    return y+P };
+  const h=paint(false), k=h<4000?2:h<8000?1.4:Math.min(1,16000/h); c.width=W*k; c.height=h*k; x=c.getContext('2d'); x.scale(k,k); x.fillStyle='#eef1f8'; x.fillRect(0,0,W,h); paint(true);
+  c.toBlob(b=>{ if(!b) return toast('이미지를 만들지 못했어요.'); const a=el('a'); a.href=URL.createObjectURL(b); a.download='방금뭐라고했어.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),9000) });
+}
+
+$('oScene').append(new Option('무작위',''),...SCENES.map((s,i)=>new Option(s[0],i)));
+function ready(){ if(typeof Peer==='undefined'){ toast('접속 모듈을 불러오지 못했어요. 새로고침해 주세요.'); return false }
+  if(!nick()){ toast('닉네임을 입력해 주세요.'); $('nick').focus(); return false } try{ localStorage.nick=nick() }catch{} return true }
+$('make').onclick=()=>{ if(ready()) host() };
+$('join').onclick=()=>{ room=$('code').value.trim().toUpperCase(); if(room.length!==5) return toast('방 코드 5글자를 입력해 주세요.'); if(ready()){ leaving=false; retries=0; join() } };
+$('code').onkeydown=e=>{ if(e.key==='Enter') $('join').click() };
+$('invite').onclick=async()=>{ const u=location.href.split('#')[0]+'#'+view.room; try{ await navigator.clipboard.writeText(u); $('invite').textContent='복사했어요'; setTimeout(()=>$('invite').textContent='초대 링크 복사',1500) }catch{ prompt('이 링크를 복사하세요',u) } };
+$('start').onclick=begin;
+$('again').onclick=()=>{ G.phase='lobby'; G.players=online().sort((a,b)=>a.id-b.id); G.players.forEach(p=>{p.hand=[];p.role=''}); push() };
+$('save').onclick=saveImage; $('send').onclick=submit; $('say').oninput=hand;
+$('say').onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); submit() } };
+addEventListener('beforeunload',e=>{ if(isHost&&G&&G.players.length>1) e.preventDefault() });
+if(/^#[A-Za-z]{5}$/.test(location.hash)) $('code').value=location.hash.slice(1).toUpperCase();
+</script>
+</body>
+</html>
