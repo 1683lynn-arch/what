@@ -86,14 +86,13 @@ mark{background:var(--card);color:inherit;padding:0 3px;border-radius:3px;font-w
         <label>라운드 수<select id="lRounds"><option value="1">1라운드</option><option value="2">2라운드</option><option value="3" selected>3라운드</option><option value="4">4라운드</option><option value="5">5라운드</option></select></label>
         <label>제한 시간<select id="oTime"><option value="30">30초</option><option value="60">60초</option><option value="90" selected>90초</option><option value="180">3분</option></select></label>
       </div>
-      <label>상황<select id="oScene"></select></label>
-      <label>우리끼리 단어 추가 (쉼표로 구분)<input id="oWords" maxlength="600" placeholder="예: 민수네 강아지, 3차 노래방"></label>
+      <label>우리끼리 단어 추가 (쉼표로 구분)<input id="oWords" maxlength="600" placeholder="예: 민수네 강아지, 3차 회식"></label>
       <button id="start" class="wide">시작하기</button>
       <p class="muted">방장이 창을 닫거나 새로고침하면 방이 사라져요.</p>
     </div>
     <p id="wait" class="muted">방장이 시작하기를 기다리는 중이에요.</p>
   </div>
-  <div class="panel"><h2>규칙</h2><p style="margin-bottom:0">카드 6장으로 시작해요. 라운드마다 한 명씩 돌아가며 대사를 말하는데, 1라운드엔 카드 1장, 2라운드엔 2장처럼 라운드 숫자만큼 카드를 넣어야 해요. 라운드가 끝나면 남은 카드 중 1장을 버리고, 다시 6장이 되도록 새로 받아요.</p></div>
+  <div class="panel"><h2>규칙</h2><p style="margin-bottom:0">시작하면 장소가 무작위로 정해져요. 그 장소에서 나눌 법한 대화를 이어가세요. 카드 6장으로 시작해요. 라운드마다 한 명씩 돌아가며 대사를 말하는데, 1라운드엔 카드 1장, 2라운드엔 2장처럼 라운드 숫자만큼 카드를 넣어야 해요. 라운드가 끝나면 남은 카드 중 1장을 버리고, 다시 6장이 되도록 새로 받아요. ‘뒤집다’는 ‘뒤집었어’, ‘귀여운’은 ‘귀여워’처럼 바꿔 써도 돼요.</p></div>
 </main>
 
 <main id="game" hidden>
@@ -118,27 +117,14 @@ mark{background:var(--card);color:inherit;padding:0 3px;border-radius:3px;font-w
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
-/* ===== 여기만 고치면 단어와 상황을 바꿀 수 있어요 ===== */
-const WORDS = `유전자 검사증,내시경,가습기,외삼촌,중고거래,김장 봉투,무좀 양말,공인인증서,전기장판,등기부등본,반건조 오징어,족구,할머니 틀니,주차 딱지,쌍꺼풀 테이프,민방위 훈련,번데기 통조림,줄자,탈모 샴푸,마을버스,효자손,구몬 선생님,녹용,삼각김밥,비상구,치질 방석,고무장갑,돌잔치,이혼 서류,보이스피싱,참기름,뚫어뻥,경운기,혈액형,층간소음,예비군 전투화,청국장,헬스장 환불,장염,때수건,비둘기,로또 4등,전세 사기,노래방 탬버린,미역국,할부 36개월,교장 선생님,사촌 동생,분리수거,정수기 필터,닭가슴살,콧구멍,금니,대리운전,족보,순대 간,방독면,트로트,수맥,부적,생일 케이크,가발,출생의 비밀,게장,코털 가위,은행 번호표,자동차 극장,고라니,수면 마취,찜질방 계란,와이파이 비밀번호,벌초,단체 티셔츠,건조기,통아저씨,맷돌,관리사무소,뽁뽁이,각서,비데,소화기,다단계,곰팡이,물티슈,스님,태권도 품띠,쌀 20kg,엑셀 함수,요실금,홈쇼핑,잠수함,붕어빵,호적,칫솔,비빔면,주민센터,틀린 맞춤법,오리배,건강검진,새마을 모자,파리채,두더지 잡기,단무지,인감도장,캠핑 의자,전 여자친구,전 남자친구,나프탈렌,수세미,대머리 독수리,무전기,꽈배기,소개팅 앱,장롱면허,우체국 택배,한약,지압 슬리퍼,선인장,축의금 봉투,무인 빨래방,호두과자,스팸 전화,떡메,벽돌`.split(',');
-const SCENES = [
- ['3년 사귄 연인에게 프러포즈하는 중',['프러포즈하는 사람','받는 연인','섭외된 바이올리니스트','옆 테이블 손님']],
- ['친구 노트북에 물을 쏟고 사과하는 중',['물을 쏟은 사람','노트북 주인','목격자','수리 기사']],
- ['회사 최종 면접',['지원자','면접관','까다로운 부장','옆자리 지원자']],
- ['사귀는 사람을 부모님께 소개하는 날',['긴장한 예비 사위','아버지','어머니','소개하는 딸']],
- ['헤어지자고 말하는 카페',['이별을 통보하는 사람','통보받는 사람','카페 사장','우연히 온 친구']],
- ['회사에 지각해서 해명하는 중',['지각한 사원','팀장','고자질하는 동료','본부장']],
- ['무인도에 표류한 첫날밤',['자칭 생존 전문가','겁먹은 승객','비행기 기장','원래 살던 사람']],
- ['은행을 털기 직전 마지막 작전 회의',['두목','신입 도둑','운전 담당','위장 잠입한 경찰']],
- ['층간소음으로 윗집을 찾아온 밤',['아랫집 주민','윗집 주민','경비원','옆집 주민']],
- ['병원에서 검사 결과를 듣는 중',['의사','환자','보호자','간호사']],
- ['결혼식에서 "이 결혼 반대합니다!"',['반대하는 사람','신랑','신부','주례']],
- ['유산 상속 유언장을 여는 날',['변호사','첫째','막내','처음 보는 상속인']],
- ['외계인과의 첫 만남',['인류 대표','외계인','통역사','대통령']],
- ['10년 만에 만난 첫사랑',['아직 못 잊은 사람','첫사랑','첫사랑의 배우자','동창회장']],
- ['냉장고 속 케이크를 먹은 범인 찾기',['탐정','케이크 주인','유력한 용의자','수상한 룸메이트']],
- ['왕에게 급보를 전하는 조선 궁궐',['왕','신하','중전','적국의 사신']]
-];
-const EXTRAS = ['길 잃은 배달 기사','갑자기 나타난 전 애인','몰래 듣던 이웃','생방송 중인 리포터','자칭 점쟁이','잃어버린 쌍둥이','지나가던 헬스 트레이너'];
+/* ===== 여기만 고치면 장소와 단어를 바꿀 수 있어요 ===== */
+const PLACES = `먼작귀 마을, 제2 교육원, 편의점, 카페, 코인 세탁소, 엘리베이터, 화장실, 카지노, 노래방, 병원, 경찰서, 공항, 학교, 놀이공원, 바닷가, 결혼식장, 장례식장, 미술관, 크루즈, 방송국, 성당, 연구소`.split(',').map(s=>s.trim());
+const WORDS = `냉장고, 양말, 삼각김밥, 리모컨, 베개, 편의점, 영수증, 우산, 붕어빵, 충전기, 슬리퍼, 계란말이, 비밀번호, 엘리베이터, 손톱깎이, 마요네즈, 빨래집게, 김치찌개, 모기, 횡단보도, 고무장갑, 쓰레기통, 세탁기, 비닐봉지, 이어폰, 도시락, 택배, 선풍기, 운동화, 물티슈, 요구르트, 종이컵, 화분, 반창고, 주전자, 고양이, 강아지, 솜사탕, 복숭아, 감자, 콧물, 머리카락, 지우개, 이불, 지하철, 놀이터, 자전거, 신호등, 일기장, 휴대전화,
+따뜻한, 귀여운, 말랑말랑한, 축축한, 부드러운, 시끄러운, 간지러운, 동그란, 배고픈, 졸린, 어색한, 새콤달콤한, 미끄러운, 평범한, 지루한, 푹신한, 꼬질꼬질한, 향기로운, 차가운, 어두컴컴한, 끈적끈적한, 바삭바삭한, 어설픈, 얄미운, 수줍은,
+뒤집다, 깨물다, 주워 담다, 기다리다, 끌어안다, 도망치다, 굴러가다, 주무르다, 빨아들이다, 깜빡하다, 훔쳐보다, 긁적이다, 우물거리다, 쏟아지다, 끓어오르다, 간지럽히다, 재채기하다, 속삭이다, 주저앉다, 뒤척이다, 토닥이다, 집어삼키다, 들이마시다, 매달리다, 깔깔 웃다,
+이혼 서류, 미치광이 삐에로, 연대보증, 대장 내시경, 양자역학, 유전자 변이, 국세청, 압류 딱지, 불법 증축, 임상 실험, 독재 정권, 국가 기밀, 인수합병, 상속 포기, 무기징역, 부동산 경매, 자본주의의 노예, 멸종 위기종, 척추동물, 무형문화재, 퇴직금 정산, 불법 체류 외계인, 전두엽, 괄약근, 숙주, 원양어선, 고독한 미식가, 유통기한, 기초생활수급자, 제3종 접촉, 공인인증서, 실업급여, 미확인 비행물체, 방사성 폐기물, 단세포 생물, 미제 사건, 국제수배범, 진화론, 블랙홀, 생태계 교란종, 대국민 사과문, 신용불량자, 임시 공휴일, 전자발찌, 과태료 고지서, 인류 멸망, 중고 거래 사기, 최저임금, 고대 문명의 유물, 무인도 생존자,
+불가역적인, 형이상학적인, 비위생적인, 치명적인, 흉측한, 기하학적인, 비정상적으로 거대한, 사회적으로 매장된, 구제 불능의, 법적으로 유효한, 유전적으로 열등한, 물리적으로 불가능한, 세금이 체납된, 기괴하게 뒤틀린, 비윤리적인, 학술적으로 입증된, 대체 불가능한, 지극히 원시적인, 불순물이 섞인, 인공적으로 배양된, 기하급수적으로 증가하는, 관절이 유연한, 지능이 의심스러운, 국가가 인정한, 유통기한이 지난,
+탈세하다, 강제 집행하다, 번식하다, 광합성하다, 산화하다, 해부하다, 압수수색하다, 자진 신고하다, 국가에 귀속되다, 무단 증식하다, 파산하다, 강제 추방당하다, 박제하다, 퇴화하다, 자아를 상실하다, 봉인하다, 불법 점거하다, 세포 분열하다, 화석이 되다, 현행범으로 체포되다, 기생하다, 공중분해되다, 민사소송을 제기하다, 생태계를 파괴하다, 역사에서 말소되다`.split(',').map(s=>s.trim());
 /* ===================================================== */
 const PEER_OPTS = {};
 const MAX = 7, PRE = 'banggeum-game-', COL = ['#3440b5','#c22a45','#14714f','#9a4d00','#7b2fa8','#0b6a86','#6b4a3a'];
@@ -151,11 +137,43 @@ let token; try{ token=sessionStorage.t||(sessionStorage.t=uid()) }catch{ token=u
 try{ $('nick').value=localStorage.nick||'' }catch{}
 
 function toast(t){ $('toast').textContent=t; $('toast').hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>$('toast').hidden=true,3500) }
+// 동사·형용사 카드는 활용형도 인정한다 (뒤집다→뒤집었어, 귀여운→귀여워)
+const syl=(l,v,t)=>String.fromCharCode(44032+(l*21+v)*28+t);
+const jamo=c=>{ const n=c.charCodeAt(0)-44032; return n<0||n>11171?null:[Math.floor(n/588),Math.floor(n/28)%21,n%28] };
+const ESC=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function endings(stem){ // 어간 → 정규식 조각
+  const h=stem.slice(0,-1), c=stem.slice(-1), j=jamo(c); if(!j) return ESC(stem);
+  const [l,v,t]=j, set=[];
+  if(t){ set.push(c); if(t===8) set.push(syl(l,v,0),syl(l,v,4),syl(l,v,17)) }
+  else{
+    for(const k of [0,4,8,16,17,20]) set.push(syl(l,v,k));
+    const to=c==='하'?[1]:({20:[6],11:[10],8:[9],13:[14],18:[0,4]})[v]||[];
+    for(const w of to) for(const k of [0,20]) set.push(syl(l,w,k));
+    const p=c==='르'&&jamo(h.slice(-1));
+    if(p) return ESC(h)+'['+set.join('')+']|'+ESC(h.slice(0,-1))+syl(p[0],p[1],8)+'[라랐러렀]';
+  }
+  return ESC(h)+'['+set.join('')+']';
+}
+function pattern(x){
+  const h=x.slice(0,-1), e=x.slice(-1);
+  if(x.length>1&&e==='다') return endings(h);
+  if(/적인$/.test(x)) return ESC(h);
+  if(x==='유통기한') return x;
+  if(/하는$/.test(x)) return endings(h);
+  if(/[^외]한$/.test(x)) return endings(h+'하');
+  if(/된$/.test(x)) return endings(h+'되');
+  if(/^(졸린|뒤틀린|섞인|지난|배고픈|어설픈)$/.test(x)){ const j=jamo(e); return endings(h+syl(j[0],j[1],0)) }
+  if(x==='동그란') return '동그[란랗래랬랄]';
+  if(x==='수줍은') return '수줍';
+  const p=/[여러로가미]운$/.test(x)&&jamo(h.slice(-1));
+  if(p) return ESC(h)+'[우운울움워웠와왔]|'+ESC(h.slice(0,-1))+syl(p[0],p[1],17);
+  return ESC(x);
+}
 // 대사에서 카드 단어를 찾는다 (긴 단어 먼저, 카드에 있는 띄어쓰기는 생략해도 인정)
 function find(text,words){
   const out=[]; let t=text;
   for(const w of [...words].sort((a,b)=>b.length-a.length)){
-    const m=t.match(new RegExp(w.split(/\s+/).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*'),'i'));
+    const m=t.match(new RegExp(w.split(/\s+/).map((x,i,a)=>i===a.length-1?`(?:${pattern(x)})`:ESC(x)).join('\\s*'),'i'));
     if(m){ out.push({w,i:m.index,n:m[0].length}); t=t.slice(0,m.index)+'\0'.repeat(m[0].length)+t.slice(m.index+m[0].length) }
   }
   return out;
@@ -171,7 +189,7 @@ function push(){
   for(const p of G.players) if(p.on){
     const v={type:'state',room,phase:G.phase,scene:G.scene,log:[...G.log],round:G.round,rounds:G.rounds,turn:G.turn,
       remain:active()?Math.max(0,G.deadline-Date.now()):0,paused:active()&&online().length<2,
-      me:p.id,hand:[...p.hand],done:p.done,players:G.players.map(q=>({id:q.id,name:q.name,role:q.role,n:q.hand.length,on:q.on,done:q.done,c:q.c,host:q.id===0}))};
+      me:p.id,hand:[...p.hand],done:p.done,players:G.players.map(q=>({id:q.id,name:q.name,n:q.hand.length,on:q.on,done:q.done,c:q.c,host:q.id===0}))};
     if(p.id===0) show(v); else if(p.conn&&p.conn.open) p.conn.send(v);
   }
 }
@@ -208,22 +226,22 @@ function begin(){
   const extra=$('oWords').value.split(',').map(s=>s.trim().slice(0,15)).filter(Boolean);
   G.pool=[...new Set([...extra,...WORDS])];
   G.deck=shuffle(G.pool); G.time=+$('oTime').value;
-  const s=SCENES[$('oScene').value===''?rnd(SCENES.length):+$('oScene').value];
-  G.scene=s[0]; G.log=[]; G.rounds=+$('lRounds').value;
-  const n=G.players.length, roles=[...s[1],...shuffle(EXTRAS)].slice(0,n);
+  G.scene=shuffle(PLACES.filter(x=>x!==G.scene))[0];
+  G.log=[]; G.rounds=+$('lRounds').value;
+  const n=G.players.length;
   G.players=shuffle(G.players);
   // 추가한 단어가 반드시 나오도록 먼저 나눠 준다
   const cards=shuffle([...shuffle(extra.filter((w,i)=>extra.indexOf(w)===i)),...G.deck.filter(w=>!extra.includes(w))].slice(0,n*6));
   G.deck=G.deck.filter(w=>!cards.includes(w));
-  G.players.forEach((p,i)=>{ p.role=roles[i]; p.hand=cards.splice(0,6) });
-  sys(`상황: ${G.scene}`); startRound(1); push();
+  G.players.forEach(p=>{ p.hand=cards.splice(0,6) });
+  sys(`장소: ${G.scene}`,1); startRound(1); push();
 }
 function speak(p,raw){
   if(G.phase!=='play'||G.turn!==p.id||online().length<2||typeof raw!=='string') return;
   const text=raw.trim().slice(0,300), used=usedIn(text,p.hand);
   if(used.length!==G.round||!enough(text,used)) return;
   p.hand=p.hand.filter(w=>!used.includes(w));
-  G.log.push({id:p.id,name:p.name,role:p.role,c:p.c,t:text,used});
+  G.log.push({id:p.id,name:p.name,c:p.c,t:text,used});
   p.done=true; next();
   push();
 }
@@ -244,7 +262,7 @@ function hello(conn,m){
     if(no){ conn.send({type:'no',t:no}); setTimeout(()=>conn.close(),800); return }
     let nm=name,k=2; while(G.players.some(q=>q.name===nm)) nm=name.slice(0,8)+k++;
     const c=COL.findIndex((_,i)=>!G.players.some(q=>q.c===i));
-    p={id:++G.seq,name:nm,token:m.token,conn,on:true,hand:[],role:'',c}; G.players.push(p);
+    p={id:++G.seq,name:nm,token:m.token,conn,on:true,hand:[],c}; G.players.push(p);
   }
   conn.player=p; push();
 }
@@ -265,7 +283,7 @@ function host(){
   room=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[rnd(23)]).join('');
   busy(true); peer=new Peer(PRE+room,PEER_OPTS);
   peer.on('open',()=>{ if(G) return; busy(false); isHost=true; $('lRounds').value=$('oRounds').value;
-    G={phase:'lobby',seq:0,players:[{id:0,name:nick(),on:true,hand:[],role:'',c:0}],log:[]}; push() });
+    G={phase:'lobby',seq:0,players:[{id:0,name:nick(),on:true,hand:[],c:0}],log:[]}; push() });
   peer.on('connection',conn=>{
     conn.on('data',m=>{ if(!m||typeof m!=='object') return; conn.seen=Date.now();
       if(m.type==='hello'&&!conn.player) hello(conn,m);
@@ -316,12 +334,12 @@ function show(v){
     $('opts').hidden=!isHost; $('wait').hidden=isHost; $('start').disabled=v.players.length<2; return;
   }
   screen('game'); $('sit').textContent=`${v.round}/${v.rounds}R · ${v.scene}`;
-  $('seats').replaceChildren(...v.players.map(p=>{ const s=el('div','seat'+(p.id===v.turn&&v.phase==='play'?' on':'')+(p.on?'':' off'),p.name+(p.id===v.me?' (나)':'')); s.append(el('small','',`${p.role} · ${v.phase==='over'?p.n+'장':p.done?'완료':v.phase==='discard'?'고르는 중':p.n+'장'}`)); return s }));
+  $('seats').replaceChildren(...v.players.map(p=>{ const s=el('div','seat'+(p.id===v.turn&&v.phase==='play'?' on':'')+(p.on?'':' off'),p.name+(p.id===v.me?' (나)':'')); s.append(el('small','',`${v.phase==='over'?p.n+'장':p.done?'완료':v.phase==='discard'?'고르는 중':p.n+'장'}`)); return s }));
   const on=$('seats').querySelector('.on'); if(on) $('seats').scrollLeft=on.offsetLeft-$('seats').offsetLeft-60;
   if(!old||old.phase==='lobby'||old.log.length!==v.log.length){
     $('log').replaceChildren(...v.log.map(m=>{
       if(m.s) return el('p','sys'+(m.rd?' rd':''),m.t);
-      const d=el('div','msg'+(m.id===v.me?' me':'')), w=el('div','who',`${m.name} · ${m.role}`); w.style.color=COL[m.c];
+      const d=el('div','msg'+(m.id===v.me?' me':'')), w=el('div','who',m.name); w.style.color=COL[m.c];
       const b=el('div','bub'); for(const x of parts(m.t,m.used)) b.append(x.h?el('mark','',x.t):x.t); d.append(w,b); return d }));
     $('log').scrollTop=$('log').scrollHeight;
   }
@@ -342,7 +360,7 @@ function hand(){
   $('send').textContent='말하기'; $('send').disabled=!mine||!ok||view.paused;
   $('say').placeholder=mine?`내 차례! 카드 ${need}장을 넣어 말하세요`:'차례를 기다리며 미리 써 두세요';
   const count=used.length>need?`카드가 ${used.length-need}장 많아요. 딱 ${need}장만 넣으세요.`:used.length<need?`카드 ${used.length}/${need}장`:enough(t,used)?`카드 ${need}장 준비 완료!`:'단어만 말하면 안 돼요. 대사로 이어 주세요.';
-  $('tip').textContent=view.paused?'다른 사람이 돌아오기를 기다리고 있어요.':mine||t?`내 역할은 ${me.role}. ${count}`:me.done?`이번 라운드는 끝! 지금은 ${view.players.find(p=>p.id===view.turn).name} 님 차례예요.`:`내 역할은 ${me.role}. 지금은 ${view.players.find(p=>p.id===view.turn).name} 님 차례예요.`;
+  $('tip').textContent=view.paused?'다른 사람이 돌아오기를 기다리고 있어요.':mine||t?`${count}`:me.done?`이번 라운드는 끝! 지금은 ${view.players.find(p=>p.id===view.turn).name} 님 차례예요.`:`지금은 ${view.players.find(p=>p.id===view.turn).name} 님 차례예요.`;
 }
 function tick(){ if(!view||!['play','discard'].includes(view.phase)) return; const s=Math.max(0,Math.ceil((deadline-Date.now())/1000)); $('clock').textContent=view.paused?'멈춤':s; $('clock').classList.toggle('low',s<=10) }
 setInterval(tick,300);
@@ -361,11 +379,11 @@ async function saveImage(){
   const W=800,P=36,F="'Noto Sans KR',sans-serif",c=document.createElement('canvas');let x=c.getContext('2d');
   const wrap=(items,max)=>{ const lines=[[]]; let w=0; for(const it of items) for(const ch of it.t){ const cw=ch==='\n'?0:x.measureText(ch).width; if(ch==='\n'||w+cw>max){ lines.push([]); w=0; if(ch==='\n') continue } lines[lines.length-1].push({ch,h:it.h,x:w,w:cw}); w+=cw } return lines };
   const paint=on=>{ let y=P;
-    x.font="42px 'Do Hyeon',sans-serif"; for(const l of wrap([{t:view.scene}],W-P*2)){ if(on){ x.fillStyle='#1b1d33'; l.forEach(q=>x.fillText(q.ch,P+q.x,y+38)) } y+=50 } y+=20;
+    x.font="42px 'Do Hyeon',sans-serif"; for(const l of wrap([{t:'장소: '+view.scene}],W-P*2)){ if(on){ x.fillStyle='#1b1d33'; l.forEach(q=>x.fillText(q.ch,P+q.x,y+38)) } y+=50 } y+=20;
     for(const m of view.log){
-      if(m.s){ if(m.t.startsWith('상황:')) continue; x.font='18px '+F; if(on){ x.fillStyle='#5a5f7c'; x.textAlign='center'; x.fillText(m.t,W/2,y+18); x.textAlign='left' } y+=42; continue }
+      if(m.s){ if(m.t.startsWith('장소:')) continue; x.font='18px '+F; if(on){ x.fillStyle='#5a5f7c'; x.textAlign='center'; x.fillText(m.t,W/2,y+18); x.textAlign='left' } y+=42; continue }
       const mine=m.id===view.me; x.font='24px '+F; const L=wrap(parts(m.t,m.used),540), bw=Math.max(...L.map(l=>l.length?l[l.length-1].x+l[l.length-1].w:0))+36, bx=mine?W-P-bw:P;
-      if(on){ x.font='bold 18px '+F; x.fillStyle=COL[m.c]; const n=`${m.name} · ${m.role}`; x.fillText(n,mine?W-P-x.measureText(n).width:P,y+18);
+      if(on){ x.font='bold 18px '+F; x.fillStyle=COL[m.c]; const n=m.name; x.fillText(n,mine?W-P-x.measureText(n).width:P,y+18);
         x.fillStyle=mine?'#d3dbff':'#fff'; x.beginPath(); if(x.roundRect) x.roundRect(bx,y+28,bw,L.length*36+22,14); else x.rect(bx,y+28,bw,L.length*36+22); x.fill(); x.font='24px '+F;
         L.forEach((l,i)=>l.forEach(q=>{ const cy=y+39+i*36; if(q.h){ x.fillStyle='#ffd43b'; x.fillRect(bx+18+q.x-.5,cy+2,q.w+1,32) } }));
         L.forEach((l,i)=>l.forEach(q=>{ x.fillStyle='#1b1d33'; x.fillText(q.ch,bx+18+q.x,y+39+i*36+27) })) }
@@ -375,7 +393,7 @@ async function saveImage(){
   c.toBlob(b=>{ if(!b) return toast('이미지를 만들지 못했어요.'); const a=el('a'); a.href=URL.createObjectURL(b); a.download='방금뭐라고했어.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),9000) });
 }
 
-$('oScene').append(new Option('무작위',''),...SCENES.map((s,i)=>new Option(s[0],i)));
+
 function ready(){ if(typeof Peer==='undefined'){ toast('접속 모듈을 불러오지 못했어요. 새로고침해 주세요.'); return false }
   if(!nick()){ toast('닉네임을 입력해 주세요.'); $('nick').focus(); return false } try{ localStorage.nick=nick() }catch{} return true }
 $('make').onclick=()=>{ if(ready()) host() };
@@ -383,7 +401,7 @@ $('join').onclick=()=>{ room=$('code').value.trim().toUpperCase(); if(room.lengt
 $('code').onkeydown=e=>{ if(e.key==='Enter') $('join').click() };
 $('invite').onclick=async()=>{ const u=location.href.split('#')[0]+'#'+view.room; try{ await navigator.clipboard.writeText(u); $('invite').textContent='복사했어요'; setTimeout(()=>$('invite').textContent='초대 링크 복사',1500) }catch{ prompt('이 링크를 복사하세요',u) } };
 $('start').onclick=begin;
-$('again').onclick=()=>{ G.phase='lobby'; G.players=online().sort((a,b)=>a.id-b.id); G.players.forEach(p=>{p.hand=[];p.role='';p.done=false}); push() };
+$('again').onclick=()=>{ G.phase='lobby'; G.players=online().sort((a,b)=>a.id-b.id); G.players.forEach(p=>{p.hand=[];p.done=false}); push() };
 $('save').onclick=saveImage; $('send').onclick=submit; $('say').oninput=hand;
 $('oRounds').onchange=()=>$('lRounds').value=$('oRounds').value;
 $('say').onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); submit() } };
